@@ -11,6 +11,14 @@ import pandas as pd
 from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import GradientBoostingClassifier
 from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import (
+    accuracy_score,
+    confusion_matrix,
+    f1_score,
+    precision_score,
+    recall_score,
+    roc_auc_score,
+)
 from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
@@ -86,6 +94,26 @@ MODELS = {
 }
 
 
+def evaluate_model(name, build_pipeline, X_train, y_train, X_test, y_test):
+    """Fit a model and compute the full evaluation metric set plus confusion matrix."""
+    model = build_pipeline()
+    model.fit(X_train, y_train)
+
+    y_pred = model.predict(X_test)
+    y_proba = model.predict_proba(X_test)[:, 1]
+
+    metrics = {
+        "model": name,
+        "accuracy": accuracy_score(y_test, y_pred),
+        "precision": precision_score(y_test, y_pred),
+        "recall": recall_score(y_test, y_pred),
+        "f1_score": f1_score(y_test, y_pred),
+        "roc_auc": roc_auc_score(y_test, y_proba),
+    }
+    cm = confusion_matrix(y_test, y_pred)
+    return metrics, cm
+
+
 if __name__ == "__main__":
     X, y = load_data()
 
@@ -95,9 +123,18 @@ if __name__ == "__main__":
     )
 
     print(f"Train size: {len(X_train):,}  Test size: {len(X_test):,}")
-    print(f"Train default rate: {y_train.mean():.2%}  Test default rate: {y_test.mean():.2%}")
+    print(f"Train default rate: {y_train.mean():.2%}  Test default rate: {y_test.mean():.2%}\n")
 
+    results = []
+    confusion_matrices = {}
     for name, build_pipeline in MODELS.items():
-        model = build_pipeline()
-        model.fit(X_train, y_train)
-        print(f"{name} test accuracy: {model.score(X_test, y_test):.4f}")
+        metrics, cm = evaluate_model(name, build_pipeline, X_train, y_train, X_test, y_test)
+        results.append(metrics)
+        confusion_matrices[name] = cm
+
+        print(f"=== {name} ===")
+        print(f"Confusion matrix (rows=actual, cols=predicted [No Default, Default]):\n{cm}\n")
+
+    results_df = pd.DataFrame(results).set_index("model")
+    print("Model comparison:")
+    print(results_df.round(4).to_string())
