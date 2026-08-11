@@ -138,3 +138,13 @@ if __name__ == "__main__":
     results_df = pd.DataFrame(results).set_index("model")
     print("Model comparison:")
     print(results_df.round(4).to_string())
+
+    results_df.round(4).to_csv("results/model_comparison.csv")
+
+    with open("results/confusion_matrices.txt", "w") as f:
+        for name, cm in confusion_matrices.items():
+            f.write(f"{name}\n")
+            f.write("rows=actual, cols=predicted [No Default, Default]\n")
+            f.write(f"{cm}\n\n")
+
+    print("\nSaved results/model_comparison.csv and results/confusion_matrices.txt")
