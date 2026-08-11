@@ -9,6 +9,7 @@ and Gradient Boosting.
 
 import pandas as pd
 from sklearn.compose import ColumnTransformer
+from sklearn.ensemble import GradientBoostingClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
@@ -65,6 +66,26 @@ def build_logistic_regression_pipeline():
     )
 
 
+def build_gradient_boosting_pipeline():
+    """
+    Gradient Boosting comparison model. Boosted trees can capture non-linear
+    interactions between features (e.g. high DTI only being risky when credit
+    score is also low) that a linear model like Logistic Regression cannot.
+    """
+    return Pipeline(
+        steps=[
+            ("preprocess", build_preprocessor()),
+            ("clf", GradientBoostingClassifier(random_state=RANDOM_STATE)),
+        ]
+    )
+
+
+MODELS = {
+    "Logistic Regression": build_logistic_regression_pipeline,
+    "Gradient Boosting": build_gradient_boosting_pipeline,
+}
+
+
 if __name__ == "__main__":
     X, y = load_data()
 
@@ -76,6 +97,7 @@ if __name__ == "__main__":
     print(f"Train size: {len(X_train):,}  Test size: {len(X_test):,}")
     print(f"Train default rate: {y_train.mean():.2%}  Test default rate: {y_test.mean():.2%}")
 
-    log_reg = build_logistic_regression_pipeline()
-    log_reg.fit(X_train, y_train)
-    print(f"Logistic Regression test accuracy: {log_reg.score(X_test, y_test):.4f}")
+    for name, build_pipeline in MODELS.items():
+        model = build_pipeline()
+        model.fit(X_train, y_train)
+        print(f"{name} test accuracy: {model.score(X_test, y_test):.4f}")
