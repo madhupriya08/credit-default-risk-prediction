@@ -133,3 +133,13 @@ def generate_dataset(n_samples=50_000, target_default_rate=0.15, random_state=RA
         }
     )
     return df
+
+
+if __name__ == "__main__":
+    dataset = generate_dataset()
+    dataset.to_csv("data/loan_data.csv", index=False)
+
+    default_rate = dataset["default"].mean()
+    print(f"Generated {len(dataset):,} records -> data/loan_data.csv")
+    print(f"Overall default rate: {default_rate:.2%}")
+    print(dataset.groupby("risk_tier")["default"].mean().sort_values())
