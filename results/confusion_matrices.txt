@@ -1,0 +1,10 @@
+Logistic Regression
+rows=actual, cols=predicted [No Default, Default]
+[[7450 1066]
+ [ 175 1309]]
+
+Gradient Boosting
+rows=actual, cols=predicted [No Default, Default]
+[[8191  325]
+ [ 471 1013]]
+
