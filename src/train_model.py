@@ -9,6 +9,7 @@ and Gradient Boosting.
 
 import pandas as pd
 from sklearn.compose import ColumnTransformer
+from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
@@ -44,6 +45,26 @@ def build_preprocessor():
     )
 
 
+def build_logistic_regression_pipeline():
+    """
+    Logistic Regression baseline. class_weight='balanced' re-weights the loss
+    so the majority (non-default) class doesn't dominate training, since only
+    ~15% of loans default -- without it, the model could get ~85% accuracy by
+    always predicting "no default" while missing nearly every real default.
+    """
+    return Pipeline(
+        steps=[
+            ("preprocess", build_preprocessor()),
+            (
+                "clf",
+                LogisticRegression(
+                    class_weight="balanced", max_iter=1000, random_state=RANDOM_STATE
+                ),
+            ),
+        ]
+    )
+
+
 if __name__ == "__main__":
     X, y = load_data()
 
@@ -54,3 +75,7 @@ if __name__ == "__main__":
 
     print(f"Train size: {len(X_train):,}  Test size: {len(X_test):,}")
     print(f"Train default rate: {y_train.mean():.2%}  Test default rate: {y_test.mean():.2%}")
+
+    log_reg = build_logistic_regression_pipeline()
+    log_reg.fit(X_train, y_train)
+    print(f"Logistic Regression test accuracy: {log_reg.score(X_test, y_test):.4f}")
