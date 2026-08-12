@@ -6,6 +6,7 @@ classification threshold moves away from the default 0.5 cutoff.
 
 import numpy as np
 import pandas as pd
+from sklearn.metrics import f1_score, precision_score, recall_score
 from sklearn.model_selection import train_test_split
 
 from train_model import (
@@ -16,6 +17,9 @@ from train_model import (
     build_logistic_regression_pipeline,
     load_data,
 )
+
+# Candidate decision thresholds to sweep, replacing the default 0.5 cutoff.
+THRESHOLDS = np.round(np.arange(0.1, 0.95, 0.05), 2)
 
 
 def get_feature_names(preprocessor):
@@ -49,6 +53,29 @@ def feature_importance_table(name, pipeline):
     )
 
 
+def threshold_sweep(name, pipeline, X_test, y_test):
+    """
+    Precision/recall/F1 at each candidate threshold. The default .predict()
+    cutoff is 0.5, but a lender may prefer a lower threshold to catch more
+    defaulters (higher recall) at the cost of more false positives, or a
+    higher threshold to only flag the loans it's most confident about.
+    """
+    y_proba = pipeline.predict_proba(X_test)[:, 1]
+    rows = []
+    for threshold in THRESHOLDS:
+        y_pred = (y_proba >= threshold).astype(int)
+        rows.append(
+            {
+                "model": name,
+                "threshold": threshold,
+                "precision": precision_score(y_test, y_pred, zero_division=0),
+                "recall": recall_score(y_test, y_pred, zero_division=0),
+                "f1_score": f1_score(y_test, y_pred, zero_division=0),
+            }
+        )
+    return pd.DataFrame(rows)
+
+
 if __name__ == "__main__":
     X, y = load_data()
     X_train, X_test, y_train, y_test = train_test_split(
@@ -79,3 +106,16 @@ if __name__ == "__main__":
 
     importance_df.round(4).to_csv("results/feature_importance.csv", index=False)
     print("\nSaved results/feature_importance.csv")
+
+    threshold_tables = [
+        threshold_sweep("Logistic Regression", log_reg, X_test, y_test),
+        threshold_sweep("Gradient Boosting", gbm, X_test, y_test),
+    ]
+    threshold_df = pd.concat(threshold_tables, ignore_index=True)
+
+    print("\nBest F1-score threshold per model:")
+    best_rows = threshold_df.loc[threshold_df.groupby("model")["f1_score"].idxmax()]
+    print(best_rows.round(4).to_string(index=False))
+
+    threshold_df.round(4).to_csv("results/threshold_analysis.csv", index=False)
+    print("\nSaved results/threshold_analysis.csv")
