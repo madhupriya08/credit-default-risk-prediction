@@ -1,0 +1,29 @@
+feature,importance,model
+credit_score,1.7925,Logistic Regression
+risk_tier_Low,1.1559,Logistic Regression
+risk_tier_High,0.4005,Logistic Regression
+previous_defaults,0.3825,Logistic Regression
+risk_tier_Medium,0.3809,Logistic Regression
+debt_to_income,0.3581,Logistic Regression
+loan_type_Credit Card,0.3113,Logistic Regression
+loan_type_Mortgage,0.2731,Logistic Regression
+loan_type_Student,0.2165,Logistic Regression
+loan_type_Auto,0.2133,Logistic Regression
+employment_years,0.1704,Logistic Regression
+loan_type_Personal,0.122,Logistic Regression
+interest_rate,0.1044,Logistic Regression
+loan_amount,0.0374,Logistic Regression
+credit_score,0.566,Gradient Boosting
+interest_rate,0.2671,Gradient Boosting
+risk_tier_High,0.1072,Gradient Boosting
+previous_defaults,0.0355,Gradient Boosting
+debt_to_income,0.0143,Gradient Boosting
+employment_years,0.0059,Gradient Boosting
+loan_amount,0.0024,Gradient Boosting
+risk_tier_Low,0.0007,Gradient Boosting
+risk_tier_Medium,0.0007,Gradient Boosting
+loan_type_Credit Card,0.0001,Gradient Boosting
+loan_type_Auto,0.0,Gradient Boosting
+loan_type_Mortgage,0.0,Gradient Boosting
+loan_type_Personal,0.0,Gradient Boosting
+loan_type_Student,0.0,Gradient Boosting

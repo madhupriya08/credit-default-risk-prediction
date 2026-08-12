@@ -82,20 +82,66 @@ positive), which is why a lender might prefer Logistic Regression's higher
 recall despite its lower precision — or tune Gradient Boosting's decision
 threshold downward to catch more defaulters at the cost of precision.
 
+## Feature importance
+
+`src/analyze_model.py` extracts which features drive each model's
+predictions: Gradient Boosting's built-in `feature_importances_`, and the
+absolute value of Logistic Regression's coefficients as a comparable proxy.
+Both models agree on the top driver:
+
+| Logistic Regression | Gradient Boosting |
+|---|---|
+| credit_score (1.79) | credit_score (0.57) |
+| risk_tier_Low (1.16) | interest_rate (0.27) |
+| risk_tier_High (0.40) | risk_tier_High (0.11) |
+| previous_defaults (0.38) | previous_defaults (0.04) |
+| risk_tier_Medium (0.38) | debt_to_income (0.01) |
+
+`credit_score` dominates both models, consistent with how the dataset's
+default probability was constructed. Gradient Boosting leans more on
+`interest_rate` (which itself encodes credit risk since rates are
+risk-priced), while Logistic Regression spreads weight across the risk-tier
+categories since it can't combine features non-linearly the way trees can.
+
+## Threshold tuning
+
+The default 0.5 classification cutoff isn't necessarily optimal. Sweeping
+thresholds from 0.10 to 0.90 and picking the one that maximizes F1-score for
+each model:
+
+| Model | Best threshold | Precision | Recall | F1-score |
+|---|---|---|---|---|
+| Logistic Regression | 0.75 | 0.6949 | 0.7736 | 0.7321 |
+| Gradient Boosting | 0.35 | 0.6985 | 0.7635 | 0.7296 |
+
+Both models improve over their default-threshold F1-scores (0.6784 and
+0.7179 respectively) once tuned — Logistic Regression needs a *higher*
+threshold since its balanced class weights push it toward over-predicting
+defaults, while Gradient Boosting needs a *lower* threshold since it's
+naturally conservative about the minority class. This is a reminder that
+`.predict()`'s default 0.5 cutoff is just a starting point, not the optimal
+operating point for an imbalanced problem.
+
 ## Project structure
 
 ```
-src/generate_data.py   # synthetic dataset generator
-src/train_model.py     # preprocessing, training, evaluation
-data/loan_data.csv     # generated dataset (50,000 records)
+src/generate_data.py    # synthetic dataset generator
+src/train_model.py      # preprocessing, training, evaluation
+src/analyze_model.py    # feature importance + threshold tuning
+tests/                  # unit tests (pytest)
+data/loan_data.csv      # generated dataset (50,000 records)
 results/model_comparison.csv    # metrics table
 results/confusion_matrices.txt  # confusion matrices
+results/feature_importance.csv  # feature importance per model
+results/threshold_analysis.csv  # precision/recall/F1 across thresholds
 ```
 
 ## Running it
 
 ```bash
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 python3 src/generate_data.py   # regenerates data/loan_data.csv
 python3 src/train_model.py     # trains both models, prints + saves results
+python3 src/analyze_model.py   # feature importance + threshold tuning
+pytest tests/                  # runs the unit test suite
 ```
